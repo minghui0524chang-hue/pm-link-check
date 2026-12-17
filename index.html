@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>連線測試 · PM Dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#12334b,transparent 65%),#08131f;color:#eff7ff;font:16px/1.5 system-ui,sans-serif;min-height:100vh}main{width:min(92%,720px);margin:auto;padding:5vh 0}header,section,article,nav{display:flex;align-items:center;gap:14px}header{font-weight:650;letter-spacing:.5px}header small{margin-left:auto;color:#98b2c9}header svg{width:32px}section{justify-content:space-between;padding:32px 0}h1{font-size:clamp(26px,5vw,40px);margin:5px 0}p{color:#aac0d4;margin:0;font-size:14px}label{color:#62ebcc;font:600 12px monospace;letter-spacing:2px}#ring{width:clamp(94px,23vw,144px);aspect-ratio:1;border-radius:50%;background:conic-gradient(#54e7c3 var(--done,0%),#27415a 0);display:grid;place-items:center;flex:none;box-shadow:0 0 45px #35ecc51c}#ring b{background:#102538;border-radius:50%;width:91%;height:91%;display:grid;place-items:center;font-size:clamp(21px,5vw,32px)}aside{border-radius:20px;border:1px solid #2b425a;background:#102133;overflow:hidden}article{padding:21px;border-bottom:1px solid #26394e}article:last-child{border:none}article div{flex:1}article small{display:block;color:#92aec7;font-size:13px;margin-top:4px}i,img{width:42px;height:42px;border-radius:12px;background:#203952;color:#93ceff;display:grid;place-items:center;font:600 16px monospace}strong{text-align:right;color:#62ebcc;font-size:14px}nav{margin:22px 0}button{font:inherit;font-weight:650;cursor:pointer;flex:1;background:#5ce8c9;color:#092535;border:0;border-radius:12px;padding:14px}button+button{background:#1b354e;color:white}button:disabled{opacity:.5}button:hover{filter:brightness(1.1)}textarea{width:100%;height:120px}footer{font-size:13px;color:#9bb2c9;text-align:center} @media(max-width:500px){article{padding:16px 12px;gap:10px}section{padding:26px 0}header small{font-size:11px}article small{font-size:12px}main{padding:24px 0}}
+</style>
+<main><header><svg viewBox="0 0 32 32" fill="none" stroke="#5ce8c9" stroke-width="3"><path d="M1 17h7l5-13 6 24 5-11h7"/></svg>PM Dashboard<small>免登入測試</small></header>
+<section><div aria-live="polite"><label>連線測試</label><h1 id="title">正在檢查連線</h1><p id="note">若持續停留在此，請截圖回報。</p></div><div id="ring"><b id="score">0 / 3</b></div></section>
+<aside><article><i>01</i><div>網頁開啟<small>頁面與互動程式</small></div><strong></strong></article>
+<article><i>02</i><div>資料讀取<small id="data">模擬專案進度</small></div><strong></strong></article>
+<article><i id="pic">03</i><div>圖片顯示<small>測試訊號圖示</small></div><strong></strong></article></aside>
+<nav><button id="copy" disabled>複製結果</button><button id="retry">重新測試</button></nav><textarea readonly hidden aria-label="測試報告"></textarea>
+<footer>僅測試此網站，不連接正式系統。<br>請將結果和測試地區、網路類型一併回傳。</footer></main>
+<script>
+const $=s=>document.querySelector(s),rows=document.querySelectorAll('strong');let count=0;
+function show(i,msg,ms){if(msg==='通過')count++;else rows[i].style.color='#ffad88';rows[i].innerText=msg+'\n'+Math.round(ms)+' ms';$('#score').textContent=count+' / 3';$('#ring').style.setProperty('--done',count*100/3+'%')}
+show(0,'通過',performance.now());
+async function test(i,file){let start=performance.now(),c=new AbortController(),timer=setTimeout(()=>c.abort(),10000);rows[i].textContent='測試中';
+try{let r=await fetch(file+'?t='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error();
+if(i===1){let d=await r.json();if(d.project!=='DEMO-01'||d.progress!==72)throw Error();$('#data').textContent='模擬專案 DEMO-01 · 72%'}
+else{let img=new Image();img.alt='訊號';img.src=URL.createObjectURL(await r.blob());await img.decode();$('#pic').replaceWith(img);URL.revokeObjectURL(img.src)}
+show(i,'通過',performance.now()-start)}catch{show(i,c.signal.aborted?'逾時':'失敗',performance.now()-start)}finally{clearTimeout(timer)}}
+$('#retry').onclick=()=>location.reload();
+Promise.all([test(1,'demo.json'),test(2,'signal.svg')]).then(()=>{
+$('#title').textContent=count===3?'連線正常':'部分測試失敗';$('#note').textContent=count===3?'三項測試皆已通過。':'請複製結果，或切換網路重測。';
+const result=['PM Dashboard 連線測試',new Date().toLocaleString(),...Array.from(rows,e=>e.parentNode.children[1].firstChild.textContent+' '+e.innerText.replace('\n',' '))].join('\n');
+$('#copy').disabled=false;$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(result);$('#copy').textContent='已複製 ✓'}catch{let t=$('textarea');t.value=result;t.hidden=false;t.select();$('#copy').textContent='請手動複製'}}})
+</script></html>
